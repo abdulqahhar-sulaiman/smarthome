@@ -1,7 +1,7 @@
 package com.smarthome.group;
 
 import com.smarthome.device.Device;
-
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +17,7 @@ public class DeviceGroup implements Device {
 
     public void add(Device device)    { children.add(device); }
     public void remove(Device device) { children.remove(device); }
-
+    public List<Device> getChildren() { return Collections.unmodifiableList(children); }
     @Override public String getId()   { return id; }
     @Override public String getName() { return name; }
 
