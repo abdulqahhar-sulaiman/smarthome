@@ -41,7 +41,7 @@ public class MainShell extends BorderPane {
     /** Each teammate replaces their placeholder here with their real screen. */
     private void registerPages() {
         addPage("Dashboard", placeholder("Dashboard overview (Abdul)"));
-        addPage("Households", placeholder("Households and members (Abdul)"));
+        addPage("Households", new HouseholdsPage(facade));
         addPage("Devices", buildDevicesPage());
         addPage("Scenes & Rules", placeholder("Scenes, rules and live readings (Zainab)"));
         addPage("Alerts", placeholder("Alerts center (Maluong)"));

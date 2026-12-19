@@ -114,6 +114,20 @@ public class SmartHomeFacade {
         household.grantGuestAccess(currentUser, guest, device);
     }
 
+    public void grantGuestAccess(Household household, String guestUsername, Device target) {
+        requireLogin();
+        User guest = accounts.findByUsername(guestUsername)
+                .orElseThrow(() -> new IllegalArgumentException("No such user: " + guestUsername));
+        household.grantGuestAccess(currentUser, guest, target);
+    }
+
+    public void revokeGuestAccess(Household household, String guestUsername, Device target) {
+        requireLogin();
+        User guest = accounts.findByUsername(guestUsername)
+                .orElseThrow(() -> new IllegalArgumentException("No such user: " + guestUsername));
+        household.revokeGuestAccess(currentUser, guest, target);
+    }
+
     private void requireLogin() {
         if (currentUser == null) {
             throw new IllegalStateException("Please log in first");
