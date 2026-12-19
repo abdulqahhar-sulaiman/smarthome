@@ -1,7 +1,8 @@
 package com.smarthome.ui;
 
-import com.smarthome.adapter.VendorALightAdapter;
-import com.smarthome.adapter.VendorBLightAdapter;
+import com.smarthome.factory.DeviceFactory;
+import com.smarthome.factory.VendorAFactory;
+import com.smarthome.factory.VendorBFactory;
 import com.smarthome.device.Configurable;
 import com.smarthome.device.Device;
 import com.smarthome.group.DeviceGroup;
@@ -10,8 +11,6 @@ import com.smarthome.simulated.SmartPlug;
 import com.smarthome.simulated.TemperatureSensor;
 import com.smarthome.simulated.Thermostat;
 import com.smarthome.state.StatefulDevice;
-import com.smarthome.vendor.VendorALight;
-import com.smarthome.vendor.VendorBLight;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -112,8 +111,15 @@ public class DeviceDashboardPane extends BorderPane {
             return;
         }
         ChoiceDialog<String> typeDialog = new ChoiceDialog<>("Dimmable light", List.of(
-                "Dimmable light", "Smart plug", "Thermostat", "Temperature sensor",
-                "Vendor A light", "Vendor B light"));
+                "Dimmable light",
+                "Smart plug",
+                "Thermostat",
+                "Temperature sensor",
+                "Vendor A light",
+                "Vendor A plug",
+                "Vendor B light",
+                "Vendor B plug"
+        ));
         typeDialog.setTitle("Add device");
         typeDialog.setHeaderText("Add to " + group.getName());
         typeDialog.setContentText("Type:");
@@ -131,16 +137,18 @@ public class DeviceDashboardPane extends BorderPane {
         reload();
     }
 
-    // Later, replace this method with a call to Abdul's Abstract Factory.
     private Device createDevice(String type, String id, String name) {
+        DeviceFactory vendorA = new VendorAFactory();
+        DeviceFactory vendorB = new VendorBFactory();
+
         return switch (type) {
             case "Smart plug" -> new SmartPlug(id, name);
             case "Thermostat" -> new Thermostat(id, name);
             case "Temperature sensor" -> new TemperatureSensor(id, name);
-            case "Vendor A light" ->
-                    new StatefulDevice(new VendorALightAdapter(id, name, new VendorALight()));
-            case "Vendor B light" ->
-                    new StatefulDevice(new VendorBLightAdapter(id, name, new VendorBLight()));
+            case "Vendor A light" -> new StatefulDevice(vendorA.createLight(id, name));
+            case "Vendor B light" -> new StatefulDevice(vendorB.createLight(id, name));
+            case "Vendor A plug" -> vendorA.createPlug(id, name);
+            case "Vendor B plug" -> vendorB.createPlug(id, name);
             default -> new DimmableLight(id, name);
         };
     }
