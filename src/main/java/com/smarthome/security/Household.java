@@ -10,10 +10,12 @@ public class Household {
     private final Map<User, Role> members = new LinkedHashMap<>();
     private final Map<User, Set<String>> guestAccess = new HashMap<>();
     private final List<Device> devices = new ArrayList<>();
+    private final DeviceGroup root;
 
     public Household(String id, String name, User owner) {
         this.id = id;
         this.name = name;
+        this.root = new DeviceGroup("root-" + id, name);
         members.put(owner, Role.OWNER);
     }
 
@@ -52,11 +54,13 @@ public class Household {
             throw new SecurityException("Only owners and members can register devices");
         }
         devices.add(device);
+        root.add(device);
     }
 
-    public List<Device> getDevices() {
+    public List<Device> getDevices()  {
         return Collections.unmodifiableList(devices);
     }
+    public DeviceGroup getRoot() { return root; }
 
     // ---- guest limits ----
 

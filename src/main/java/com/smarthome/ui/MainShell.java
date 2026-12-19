@@ -10,6 +10,8 @@ import javafx.stage.Stage;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.smarthome.security.Household;
+import com.smarthome.security.Role;
 
 public class MainShell extends BorderPane {
     private final SmartHomeFacade facade;
@@ -40,7 +42,7 @@ public class MainShell extends BorderPane {
     private void registerPages() {
         addPage("Dashboard", placeholder("Dashboard overview (Abdul)"));
         addPage("Households", placeholder("Households and members (Abdul)"));
-        addPage("Devices", placeholder("Devices, rooms and groups (Kaamelah)"));
+        addPage("Devices", buildDevicesPage());
         addPage("Scenes & Rules", placeholder("Scenes, rules and live readings (Zainab)"));
         addPage("Alerts", placeholder("Alerts center (Maluong)"));
         addPage("Energy", placeholder("Energy policies and reports (Maluong)"));
@@ -89,5 +91,13 @@ public class MainShell extends BorderPane {
         Label label = new Label(text);
         label.setStyle("-fx-font-size: 16px; -fx-text-fill: #7f8c8d;");
         return new StackPane(label);
+    }
+    private Node buildDevicesPage() {
+        Household home = facade.getDefaultHousehold();
+        Role role = home.getRole(facade.getCurrentUser()).orElse(Role.GUEST);
+        if (!role.canControlAnyDevice()) {
+            return placeholder("Guests cannot manage the device tree. Ask the household owner for access.");
+        }
+        return new DeviceDashboardPane(home.getRoot());
     }
 }

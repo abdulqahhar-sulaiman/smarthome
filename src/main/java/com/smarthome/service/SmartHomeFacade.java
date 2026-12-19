@@ -51,6 +51,14 @@ public class SmartHomeFacade {
                 .filter(h -> h.getRole(currentUser).isPresent())
                 .toList();
     }
+    /** The user's first household, created automatically on first use. */
+    public Household getDefaultHousehold() {
+        requireLogin();
+        List<Household> mine = getMyHouseholds();
+        return mine.isEmpty()
+                ? createHousehold(currentUser.getDisplayName() + "'s Home")
+                : mine.get(0);
+    }
 
     public void addMember(Household household, String username, Role role) {
         requireLogin();
