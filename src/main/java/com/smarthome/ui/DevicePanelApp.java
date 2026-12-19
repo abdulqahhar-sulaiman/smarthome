@@ -25,6 +25,9 @@ public class DevicePanelApp extends Application {
         bedroom.add(new StatefulDevice(
                 new VendorBLightAdapter("B1", "Bedside Light", new VendorBLight())));
 
+        bedroom.add(new com.smarthome.simulated.SmartPlug("P1", "Heater Plug"));
+        living.add(new com.smarthome.simulated.TemperatureSensor("S1", "Hall Sensor"));
+
         DeviceGroup floor = new DeviceGroup("F1", "Ground Floor");
         floor.add(living);
         floor.add(bedroom);
