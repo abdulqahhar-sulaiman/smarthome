@@ -85,11 +85,16 @@ public class DeviceDashboardPane extends BorderPane {
         detail.getChildren().addAll(new Separator(), new Label("Settings"));
         for (Map.Entry<String, Integer> entry : c.getAllSettings().entrySet()) {
             String key = entry.getKey();
-            boolean isBrightness = key.equals("brightness");
-            Slider slider = new Slider(isBrightness ? 0 : 16, isBrightness ? 100 : 30, entry.getValue());
+            double min = 0, max = 100, tick = 25;
+            if (key.equals("targetTemp")) {
+                min = 16; max = 30; tick = 2;
+            } else if (key.equals("loadWatts")) {
+                min = 0; max = 2000; tick = 500;
+            }
+            Slider slider = new Slider(min, max, entry.getValue());
             slider.setShowTickLabels(true);
             slider.setShowTickMarks(true);
-            slider.setMajorTickUnit(isBrightness ? 25 : 2);
+            slider.setMajorTickUnit(tick);
             Label valueLabel = new Label(key + ": " + entry.getValue());
             slider.valueProperty().addListener((obs, o, n) -> {
                 int v = (int) Math.round(n.doubleValue());
