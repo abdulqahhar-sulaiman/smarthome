@@ -1,17 +1,18 @@
 package com.smarthome;
 
+import com.smarthome.service.SmartHomeFacade;
+import com.smarthome.ui.LoginView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class App extends Application {
+    private final SmartHomeFacade facade = new SmartHomeFacade();
+
     @Override
     public void start(Stage stage) {
-        Label label = new Label("Smart Home: JavaFX is working!");
-        stage.setScene(new Scene(new StackPane(label), 480, 280));
         stage.setTitle("Smart Home Dashboard");
+        stage.setScene(new Scene(new LoginView(facade, stage), 900, 600));
         stage.show();
     }
 
