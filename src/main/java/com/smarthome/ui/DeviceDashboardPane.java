@@ -1,30 +1,48 @@
 package com.smarthome.ui;
 
+import com.smarthome.adapter.VendorALightAdapter;
+import com.smarthome.adapter.VendorBLightAdapter;
 import com.smarthome.device.Configurable;
 import com.smarthome.device.Device;
 import com.smarthome.group.DeviceGroup;
+import com.smarthome.simulated.DimmableLight;
+import com.smarthome.simulated.SmartPlug;
+import com.smarthome.simulated.TemperatureSensor;
+import com.smarthome.simulated.Thermostat;
 import com.smarthome.state.StatefulDevice;
+import com.smarthome.vendor.VendorALight;
+import com.smarthome.vendor.VendorBLight;
 import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class DeviceDashboardPane extends BorderPane {
+    private final Device root;
     private final TreeView<Device> tree = new TreeView<>();
     private final VBox detail = new VBox(10);
+    private int counter = 1;
 
     public DeviceDashboardPane(Device root) {
+        this.root = root;
         tree.setRoot(buildTree(root));
-        tree.setPrefWidth(280);
+        tree.setPrefWidth(300);
         tree.setCellFactory(tv -> new TreeCell<Device>() {
             @Override
             protected void updateItem(Device item, boolean empty) {
@@ -37,8 +55,20 @@ public class DeviceDashboardPane extends BorderPane {
         tree.getSelectionModel().selectedItemProperty().addListener(
                 (obs, old, sel) -> showDetail(sel == null ? null : sel.getValue()));
 
+        Button addDevice = new Button("Add device");
+        Button addGroup = new Button("Add room/group");
+        Button remove = new Button("Remove");
+        addDevice.setOnAction(e -> addDevice());
+        addGroup.setOnAction(e -> addGroup());
+        remove.setOnAction(e -> removeSelected());
+        HBox toolbar = new HBox(8, addDevice, addGroup, remove);
+        toolbar.setPadding(new Insets(8));
+
+        VBox left = new VBox(toolbar, tree);
+        VBox.setVgrow(tree, Priority.ALWAYS);
+
         detail.setPadding(new Insets(16));
-        setLeft(tree);
+        setLeft(left);
         setCenter(detail);
         showDetail(null);
     }
@@ -52,6 +82,101 @@ public class DeviceDashboardPane extends BorderPane {
             }
         }
         return item;
+    }
+
+    private void reload() {
+        tree.setRoot(buildTree(root));
+        showDetail(null);
+    }
+
+    private void info(String message) {
+        new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
+    }
+
+    private DeviceGroup selectedGroup() {
+        TreeItem<Device> sel = tree.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            return root instanceof DeviceGroup g ? g : null;
+        }
+        if (sel.getValue() instanceof DeviceGroup g) {
+            return g;
+        }
+        TreeItem<Device> parent = sel.getParent();
+        return parent != null && parent.getValue() instanceof DeviceGroup pg ? pg : null;
+    }
+
+    private void addDevice() {
+        DeviceGroup group = selectedGroup();
+        if (group == null) {
+            info("Select a room or group first.");
+            return;
+        }
+        ChoiceDialog<String> typeDialog = new ChoiceDialog<>("Dimmable light", List.of(
+                "Dimmable light", "Smart plug", "Thermostat", "Temperature sensor",
+                "Vendor A light", "Vendor B light"));
+        typeDialog.setTitle("Add device");
+        typeDialog.setHeaderText("Add to " + group.getName());
+        typeDialog.setContentText("Type:");
+        Optional<String> type = typeDialog.showAndWait();
+        if (type.isEmpty()) return;
+
+        TextInputDialog nameDialog = new TextInputDialog(type.get());
+        nameDialog.setTitle("Add device");
+        nameDialog.setHeaderText("Name the new device");
+        nameDialog.setContentText("Name:");
+        Optional<String> name = nameDialog.showAndWait();
+        if (name.isEmpty() || name.get().isBlank()) return;
+
+        group.add(createDevice(type.get(), "N" + (counter++), name.get().trim()));
+        reload();
+    }
+
+    // Later, replace this method with a call to Abdul's Abstract Factory.
+    private Device createDevice(String type, String id, String name) {
+        return switch (type) {
+            case "Smart plug" -> new SmartPlug(id, name);
+            case "Thermostat" -> new Thermostat(id, name);
+            case "Temperature sensor" -> new TemperatureSensor(id, name);
+            case "Vendor A light" ->
+                    new StatefulDevice(new VendorALightAdapter(id, name, new VendorALight()));
+            case "Vendor B light" ->
+                    new StatefulDevice(new VendorBLightAdapter(id, name, new VendorBLight()));
+            default -> new DimmableLight(id, name);
+        };
+    }
+
+    private void addGroup() {
+        DeviceGroup group = selectedGroup();
+        if (group == null) {
+            info("Select a floor or room first.");
+            return;
+        }
+        TextInputDialog nameDialog = new TextInputDialog("New Room");
+        nameDialog.setTitle("Add room/group");
+        nameDialog.setHeaderText("Add inside " + group.getName());
+        nameDialog.setContentText("Name:");
+        Optional<String> name = nameDialog.showAndWait();
+        if (name.isEmpty() || name.get().isBlank()) return;
+
+        group.add(new DeviceGroup("G" + (counter++), name.get().trim()));
+        reload();
+    }
+
+    private void removeSelected() {
+        TreeItem<Device> sel = tree.getSelectionModel().getSelectedItem();
+        if (sel == null || sel.getParent() == null) {
+            info("Select an item to remove. The top level cannot be removed.");
+            return;
+        }
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Remove " + sel.getValue().getName() + "?", ButtonType.OK, ButtonType.CANCEL);
+        Optional<ButtonType> answer = confirm.showAndWait();
+        if (answer.isEmpty() || answer.get() != ButtonType.OK) return;
+
+        if (sel.getParent().getValue() instanceof DeviceGroup parent) {
+            parent.remove(sel.getValue());
+            reload();
+        }
     }
 
     private void showDetail(Device d) {
