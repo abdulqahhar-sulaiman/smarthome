@@ -96,7 +96,7 @@ public class MainShell extends BorderPane {
         Household home = facade.getDefaultHousehold();
         Role role = home.getRole(facade.getCurrentUser()).orElse(Role.GUEST);
         if (!role.canControlAnyDevice()) {
-            return placeholder("Guests cannot manage the device tree. Ask the household owner for access.");
+            return new GuestDevicesPage(facade, home);
         }
         return new DeviceDashboardPane(home.getRoot());
     }
