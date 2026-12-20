@@ -1,0 +1,79 @@
+
+@startuml
+title SmartHome - Alerts and Energy Module
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+package "Alerts Module" {
+
+    class Alert {
+        - type : String
+        - message : String
+        - severity : String
+    }
+
+    interface AlertHandler {
+        + handleAlert(alert : Alert) : void
+        + setNextHandler(handler : AlertHandler) : void
+    }
+
+    class AlertChain {
+        - firstHandler : AlertHandler
+        + addHandler(handler : AlertHandler) : void
+        + handle(alert : Alert) : void
+    }
+
+    class InfoAlertHandler {
+        + handleAlert(alert : Alert) : void
+    }
+
+    class WarningAlertHandler {
+        + handleAlert(alert : Alert) : void
+    }
+
+    class CriticalAlertHandler {
+        + handleAlert(alert : Alert) : void
+    }
+
+    AlertHandler <|.. InfoAlertHandler
+    AlertHandler <|.. WarningAlertHandler
+    AlertHandler <|.. CriticalAlertHandler
+
+    AlertHandler --> AlertHandler : next handler
+    AlertChain o--> AlertHandler : starts chain
+    AlertHandler ..> Alert : processes
+}
+
+package "Energy Module" {
+
+    class EnergyPolicy {
+        + evaluateEnergyUsage() : void
+        + calculateEnergyCost() : double
+        + checkEnergyLimit() : boolean
+    }
+
+    class EnergyPage {
+        + displayEnergyUsage() : void
+        + displayEnergyCost() : void
+    }
+
+    class Household
+    enum Role
+
+    EnergyPage --> EnergyPolicy
+    EnergyPage --> Household
+    EnergyPage --> Role
+}
+
+package "Application UI" {
+    class MainShell {
+        + showPage(title : String) : void
+    }
+
+    class AlertsPage
+    MainShell --> AlertsPage
+    MainShell --> EnergyPage
+}
+
+@enduml
