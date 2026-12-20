@@ -46,14 +46,13 @@ public class MainShell extends BorderPane {
     }
 
     private void registerPages() {
+
         addPage("Dashboard",
                 placeholder("Dashboard overview (Abdul)"));
 
-        addPage("Households",
-                new HouseholdsPage(facade));
+        addPage("Households", new HouseholdsPage(facade));
 
-        addPage("Devices",
-                buildDevicesPage());
+        addPage("Devices", buildDevicesPage());
 
         addPage("Scenes & Rules",
                 placeholder("Scenes, rules and live readings (Zainab)"));
@@ -63,11 +62,9 @@ public class MainShell extends BorderPane {
         Role role = home.getRole(facade.getCurrentUser())
                 .orElse(Role.GUEST);
 
-        addPage("Alerts",
-                new AlertsPage());
+        addPage("Alerts", new AlertsPage());
 
-        addPage("Energy",
-                new EnergyPage(home, role));
+        addPage("Energy", new EnergyPage(home, role));
     }
 
     public void addPage(String title, Node pageContent) {
