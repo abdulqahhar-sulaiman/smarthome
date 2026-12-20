@@ -1,0 +1,96 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+interface Device {
+  +getId(): String
+  +getName(): String
+  +turnOn()
+  +turnOff()
+  +isOn(): boolean
+  +getStatus(): String
+}
+
+' ---- Abstract Factory ----
+interface DeviceFactory {
+  +getVendorName(): String
+  +createLight(id, name): Device
+  +createPlug(id, name): Device
+}
+class VendorAFactory
+class VendorBFactory
+class VendorALightAdapter
+class VendorAPlugAdapter
+class VendorBLightAdapter
+class VendorBPlugAdapter
+
+DeviceFactory <|.. VendorAFactory
+DeviceFactory <|.. VendorBFactory
+Device <|.. VendorALightAdapter
+Device <|.. VendorAPlugAdapter
+Device <|.. VendorBLightAdapter
+Device <|.. VendorBPlugAdapter
+VendorAFactory ..> VendorALightAdapter : creates
+VendorAFactory ..> VendorAPlugAdapter : creates
+VendorBFactory ..> VendorBLightAdapter : creates
+VendorBFactory ..> VendorBPlugAdapter : creates
+
+' ---- Proxy ----
+class ProtectedDevice {
+  -target: Device
+  -household: Household
+  -user: User
+  +turnOn()
+  +turnOff()
+}
+Device <|.. ProtectedDevice
+ProtectedDevice o--> Device : target
+ProtectedDevice --> Household : canControl()
+ProtectedDevice --> User
+
+enum Role {
+  OWNER
+  MEMBER
+  GUEST
+}
+class User {
+  -id
+  -username
+  -displayName
+}
+class Household {
+  +addMember()
+  +grantGuestAccess()
+  +revokeGuestAccess()
+  +canControl(user, device): boolean
+  +getRoot(): DeviceGroup
+}
+class DeviceGroup
+Device <|.. DeviceGroup
+DeviceGroup o--> "*" Device : children
+Household o--> "*" User : members
+Household ..> Role
+Household *--> DeviceGroup : root
+
+' ---- Facade ----
+class AccountService {
+  +register()
+  +login()
+}
+class SmartHomeFacade {
+  +register()
+  +login()
+  +getDefaultHousehold()
+  +addDevice()
+  +addGroup()
+  +removeFromGroup()
+  +setPower(): PowerResult
+}
+SmartHomeFacade --> AccountService
+SmartHomeFacade --> Household
+SmartHomeFacade --> DeviceFactory
+SmartHomeFacade ..> ProtectedDevice : wraps devices
+SmartHomeFacade ..> DeviceGroup
+
+class "JavaFX screens\n(LoginView, MainShell,\nDashboardPage, ...)" as Screens
+Screens --> SmartHomeFacade
+@enduml
