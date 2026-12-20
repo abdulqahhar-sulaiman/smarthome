@@ -7,6 +7,11 @@ import com.smarthome.factory.VendorBFactory;
 import com.smarthome.security.*;
 import java.util.*;
 import com.smarthome.group.DeviceGroup;
+import com.smarthome.simulated.DimmableLight;
+import com.smarthome.simulated.SmartPlug;
+import com.smarthome.simulated.TemperatureSensor;
+import com.smarthome.simulated.Thermostat;
+import com.smarthome.state.StatefulDevice;
 
 /** Simple entry point the GUI talks to. Hides accounts, households, factories and proxies. */
 public class SmartHomeFacade {
@@ -16,6 +21,7 @@ public class SmartHomeFacade {
     private User currentUser;
     private int householdCounter = 0;
     private int deviceCounter = 0;
+    private int nodeCounter = 0;
 
     public SmartHomeFacade() {
         for (DeviceFactory f : List.of(new VendorAFactory(), new VendorBFactory())) {
@@ -117,6 +123,86 @@ public class SmartHomeFacade {
             view.add(new ProtectedDevice(d, household, currentUser));
         }
         return view;
+    }
+
+    /** What setPower reports back: how many devices changed and how many the Proxy blocked. */
+    public record PowerResult(int changed, int blocked) {}
+
+    // ---- structure (hierarchy of rooms, groups and devices) ----
+
+    /** The household's root group, for drawing the tree and reading status. Use the methods below to change things. */
+    public DeviceGroup getHierarchy(Household household) {
+        requireLogin();
+        if (household.getRole(currentUser).isEmpty()) {
+            throw new SecurityException("You are not a member of this household");
+        }
+        return household.getRoot();
+    }
+
+    public DeviceGroup addGroup(Household household, DeviceGroup parent, String name) {
+        requireManager(household);
+        DeviceGroup group = new DeviceGroup("group-" + (++nodeCounter), name);
+        parent.add(group);
+        return group;
+    }
+
+    public Device addDevice(Household household, DeviceGroup parent, DeviceType type, String name) {
+        requireManager(household);
+        Device device = createDevice(type, "dev-" + (++nodeCounter), name);
+        parent.add(device);
+        return device;
+    }
+
+    public void removeFromGroup(Household household, DeviceGroup parent, Device child) {
+        requireManager(household);
+        parent.remove(child);
+    }
+
+    /** Turns a device, room or whole home on/off. Each device is checked by the Proxy individually. */
+    public PowerResult setPower(Household household, Device target, boolean on) {
+        requireLogin();
+        if (household.getRole(currentUser).isEmpty()) {
+            throw new SecurityException("You are not a member of this household");
+        }
+        List<Device> leaves = new ArrayList<>();
+        collectLeaves(target, leaves);
+
+        int changed = 0;
+        int blocked = 0;
+        for (Device leaf : leaves) {
+            Device guarded = new ProtectedDevice(leaf, household, currentUser);
+            try {
+                if (on) guarded.turnOn(); else guarded.turnOff();
+                changed++;
+            } catch (SecurityException e) {
+                blocked++;
+            }
+        }
+        return new PowerResult(changed, blocked);
+    }
+
+    private Device createDevice(DeviceType type, String id, String name) {
+        DeviceFactory vendorA = vendors.get("Vendor A");
+        DeviceFactory vendorB = vendors.get("Vendor B");
+        return switch (type) {
+            case DIMMABLE_LIGHT -> new DimmableLight(id, name);
+            case SMART_PLUG -> new SmartPlug(id, name);
+            case THERMOSTAT -> new Thermostat(id, name);
+            case TEMPERATURE_SENSOR -> new TemperatureSensor(id, name);
+            case VENDOR_A_LIGHT -> new StatefulDevice(vendorA.createLight(id, name));
+            case VENDOR_B_LIGHT -> new StatefulDevice(vendorB.createLight(id, name));
+            case VENDOR_A_PLUG -> new StatefulDevice(vendorA.createPlug(id, name));
+            case VENDOR_B_PLUG -> new StatefulDevice(vendorB.createPlug(id, name));
+        };
+    }
+
+    private void requireManager(Household household) {
+        requireLogin();
+        Role role = household.getRole(currentUser)
+                .orElseThrow(() -> new SecurityException("You are not a member of this household"));
+        if (!role.canControlAnyDevice()) {
+            throw new SecurityException("Guests cannot change the home's structure");
+        }
     }
 
     /** Turns off the whole household tree. The Proxy decides whether this user is allowed to. */
