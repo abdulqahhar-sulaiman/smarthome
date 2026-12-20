@@ -119,6 +119,12 @@ public class SmartHomeFacade {
         return view;
     }
 
+    /** Turns off the whole household tree. The Proxy decides whether this user is allowed to. */
+    public void turnAllOff(Household household) {
+        requireLogin();
+        new ProtectedDevice(household.getRoot(), household, currentUser).turnOff();
+    }
+
     private void collectLeaves(Device device, List<Device> out) {
         if (device instanceof DeviceGroup group) {
             for (Device child : group.getChildren()) {
