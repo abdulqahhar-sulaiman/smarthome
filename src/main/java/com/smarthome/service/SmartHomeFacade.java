@@ -6,6 +6,7 @@ import com.smarthome.factory.VendorAFactory;
 import com.smarthome.factory.VendorBFactory;
 import com.smarthome.security.*;
 import java.util.*;
+import com.smarthome.group.DeviceGroup;
 
 /** Simple entry point the GUI talks to. Hides accounts, households, factories and proxies. */
 public class SmartHomeFacade {
@@ -101,6 +102,31 @@ public class SmartHomeFacade {
             view.add(new ProtectedDevice(d, household, currentUser));
         }
         return view;
+    }
+
+    /** Every individual device in the household tree, each wrapped in a Proxy for the current user. */
+    public List<Device> getProtectedLeafDevices(Household household) {
+        requireLogin();
+        if (household.getRole(currentUser).isEmpty()) {
+            throw new SecurityException("You are not a member of this household");
+        }
+        List<Device> leaves = new ArrayList<>();
+        collectLeaves(household.getRoot(), leaves);
+        List<Device> view = new ArrayList<>();
+        for (Device d : leaves) {
+            view.add(new ProtectedDevice(d, household, currentUser));
+        }
+        return view;
+    }
+
+    private void collectLeaves(Device device, List<Device> out) {
+        if (device instanceof DeviceGroup group) {
+            for (Device child : group.getChildren()) {
+                collectLeaves(child, out);
+            }
+        } else {
+            out.add(device);
+        }
     }
 
     public void grantGuestAccess(Household household, String guestUsername, String deviceId) {
